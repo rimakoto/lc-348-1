@@ -3,14 +3,13 @@ import { useGameStore } from '@/store/useGameStore'
 import { FORCE_THRESHOLDS } from '@/utils/physicsConfig'
 
 export function ControlPanel() {
-  const { triggerReset, forceInfo, gameState, needsReset } = useGameStore()
+  const { triggerReset, forceInfo, gameState } = useGameStore()
 
   const forcePercentage = Math.min((forceInfo.magnitude / FORCE_THRESHOLDS.MAX_FORCE) * 100, 100)
   const isHardPush = forceInfo.magnitude > FORCE_THRESHOLDS.HARD_PUSH
   const isLightPush = forceInfo.magnitude > FORCE_THRESHOLDS.LIGHT_PUSH
 
   const getStateText = () => {
-    if (needsReset) return '重置中...'
     switch (gameState) {
       case 'balanced':
         return '平衡状态'
@@ -24,7 +23,6 @@ export function ControlPanel() {
   }
 
   const getStateColor = () => {
-    if (needsReset) return 'text-blue-400'
     switch (gameState) {
       case 'balanced':
         return 'text-emerald-400'
@@ -53,16 +51,14 @@ export function ControlPanel() {
           <div className="h-1.5 bg-slate-800/80 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-200 ${
-                needsReset
-                  ? 'bg-blue-500'
-                  : gameState === 'balanced'
+                gameState === 'balanced'
                   ? 'bg-emerald-500'
                   : gameState === 'wobbling'
                   ? 'bg-amber-500'
                   : 'bg-red-500'
               }`}
               style={{
-                width: needsReset ? '100%' : gameState === 'balanced' ? '100%' : gameState === 'wobbling' ? '60%' : '0%',
+                width: gameState === 'balanced' ? '100%' : gameState === 'wobbling' ? '60%' : '0%',
               }}
             />
           </div>
@@ -106,11 +102,10 @@ export function ControlPanel() {
 
         <button
           onClick={triggerReset}
-          disabled={needsReset}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white rounded-xl font-medium text-sm transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/25 active:scale-[0.98] disabled:active:scale-100"
+          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white rounded-xl font-medium text-sm transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/25 active:scale-[0.98]"
         >
-          <RotateCcw className={`w-4 h-4 ${needsReset ? 'animate-spin' : ''}`} />
-          {needsReset ? '重新堆叠中...' : '重新堆叠'}
+          <RotateCcw className="w-4 h-4" />
+          重新堆叠
         </button>
       </div>
     </div>

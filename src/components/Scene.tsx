@@ -6,8 +6,11 @@ import { StoneStack } from './StoneStack'
 import { Ground } from './Ground'
 import { Environment } from './Environment'
 import { PHYSICS_CONFIG } from '@/utils/physicsConfig'
+import { useGameStore } from '@/store/useGameStore'
 
 export function Scene() {
+  const resetGeneration = useGameStore((s) => s.resetGeneration)
+
   return (
     <div className="w-full h-full">
       <Canvas
@@ -29,6 +32,7 @@ export function Scene() {
         <Preload all />
 
         <Physics
+          key={resetGeneration}
           gravity={[0, -PHYSICS_CONFIG.gravity, 0]}
           timeStep="vary"
           paused={false}
@@ -36,16 +40,16 @@ export function Scene() {
           <Environment />
           <Ground />
           <StoneStack />
-
-          <ContactShadows
-            position={[0, -0.49, 0]}
-            opacity={0.5}
-            scale={15}
-            blur={2.5}
-            far={4}
-            color="#000000"
-          />
         </Physics>
+
+        <ContactShadows
+          position={[0, 0.01, 0]}
+          opacity={0.4}
+          scale={15}
+          blur={2.5}
+          far={5}
+          color="#000000"
+        />
 
         <OrbitControls
           enablePan={true}

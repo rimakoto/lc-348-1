@@ -3,10 +3,10 @@ import type { PhysicsConfig } from '@/types'
 export const PHYSICS_CONFIG: PhysicsConfig = {
   gravity: 9.81,
   density: 2.5,
-  friction: 0.8,
-  restitution: 0.2,
-  linearDamping: 0.1,
-  angularDamping: 0.1,
+  friction: 1.2,
+  restitution: 0.05,
+  linearDamping: 0.3,
+  angularDamping: 0.3,
 }
 
 export const FORCE_THRESHOLDS = {
@@ -28,5 +28,3 @@ export const STONE_COLORS = [
   '#B8A89A',
   '#7A6B5C',
 ]
-
-export const STACK_HEIGHT = 0.55

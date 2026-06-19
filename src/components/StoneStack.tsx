@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect, createRef } from 'react'
+import { useRef, useCallback, useEffect, createRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RapierRigidBody } from '@react-three/rapier'
@@ -11,13 +11,11 @@ interface StoneRefs {
 }
 
 export function StoneStack() {
-  const { stones, selectedStoneId, setSelectedStoneId, setForceInfo, forceInfo, gameState, setGameState, needsReset } =
+  const { stones, selectedStoneId, setSelectedStoneId, setForceInfo, forceInfo, gameState, setGameState } =
     useGameStore()
   const { camera, gl } = useThree()
 
   const stoneRefs = useRef<StoneRefs>({})
-  const [isResetting, setIsResetting] = useState(false)
-  const [resettingStoneId, setResettingStoneId] = useState<number | null>(null)
 
   const dragStartPos = useRef(new THREE.Vector2())
   const dragCurrentPos = useRef(new THREE.Vector2())
@@ -25,7 +23,7 @@ export function StoneStack() {
   const isDragging = useRef(false)
 
   const wobbleTimer = useRef(0)
-  const topStoneWobble = useRef(0)
+  const collapsedCheckTimer = useRef(0)
 
   useEffect(() => {
     stoneRefs.current = {}
@@ -41,18 +39,11 @@ export function StoneStack() {
 
   useFrame((state, delta) => {
     if (gameState === 'balanced') {
-      topStoneWobble.current = Math.sin(state.clock.elapsedTime * 1.5) * 0.002
       const topStone = getRigidBody(STONE_COUNT - 1)
       if (topStone) {
-        const angVel = topStone.angvel()
-        topStone.setAngvel(
-          {
-            x: angVel.x + topStoneWobble.current * Math.sin(state.clock.elapsedTime * 2),
-            y: angVel.y,
-            z: angVel.z + topStoneWobble.current * Math.cos(state.clock.elapsedTime * 2),
-          },
-          false
-        )
+        const wobbleX = Math.sin(state.clock.elapsedTime * 1.5) * 0.008
+        const wobbleZ = Math.cos(state.clock.elapsedTime * 2.1) * 0.008
+        topStone.setAngvel({ x: wobbleX, y: 0, z: wobbleZ }, false)
       }
     }
 
@@ -67,7 +58,7 @@ export function StoneStack() {
             const angVel = stone.angvel()
             const speed = Math.sqrt(linVel.x ** 2 + linVel.y ** 2 + linVel.z ** 2)
             const angSpeed = Math.sqrt(angVel.x ** 2 + angVel.y ** 2 + angVel.z ** 2)
-            if (speed > 0.1 || angSpeed > 0.2) {
+            if (speed > 0.15 || angSpeed > 0.3) {
               allStable = false
               break
             }
@@ -81,15 +72,25 @@ export function StoneStack() {
       }
     }
 
-    if (gameState === 'balanced' || gameState === 'wobbling') {
-      for (let i = 0; i < STONE_COUNT; i++) {
-        const stone = getRigidBody(i)
-        if (stone) {
-          const pos = stone.translation()
-          if (pos.y < -1) {
-            setGameState('collapsed')
-            break
+    if (gameState === 'wobbling') {
+      collapsedCheckTimer.current -= delta
+      if (collapsedCheckTimer.current <= 0) {
+        collapsedCheckTimer.current = 0.3
+        let anyFallen = false
+        for (let i = 0; i < STONE_COUNT; i++) {
+          const stone = getRigidBody(i)
+          if (stone) {
+            const pos = stone.translation()
+            const linVel = stone.linvel()
+            const speed = Math.sqrt(linVel.x ** 2 + linVel.y ** 2 + linVel.z ** 2)
+            if (pos.y < -0.5 && speed > 0.5) {
+              anyFallen = true
+              break
+            }
           }
+        }
+        if (anyFallen) {
+          setGameState('collapsed')
         }
       }
     }
@@ -127,7 +128,7 @@ export function StoneStack() {
 
   const handlePointerDown = useCallback(
     (e: any) => {
-      if (needsReset || isResetting) return
+      if (gameState === 'collapsed') return
       e.stopPropagation()
 
       const stoneId = e.object?.userData?.stoneId ?? e.eventObject?.userData?.stoneId
@@ -140,7 +141,7 @@ export function StoneStack() {
       isDragging.current = true
       document.body.style.cursor = 'grabbing'
     },
-    [needsReset, isResetting, setSelectedStoneId]
+    [gameState, setSelectedStoneId]
   )
 
   const handlePointerMove = useCallback(
@@ -176,7 +177,8 @@ export function StoneStack() {
         setGameState('collapsed')
       } else if (forceInfo.magnitude > FORCE_THRESHOLDS.LIGHT_PUSH) {
         setGameState('wobbling')
-        wobbleTimer.current = 2
+        wobbleTimer.current = 3
+        collapsedCheckTimer.current = 0.3
       }
     }
 
@@ -197,11 +199,6 @@ export function StoneStack() {
     }
   }, [gl, handlePointerMove, handlePointerUp])
 
-  const handleStoneReset = useCallback((stoneId: number) => {
-    setResettingStoneId(stoneId)
-    setIsResetting(true)
-  }, [])
-
   return (
     <group onPointerDown={handlePointerDown}>
       {stones.map((stone) => (
@@ -214,8 +211,6 @@ export function StoneStack() {
           scale={stone.scale}
           color={stone.color}
           size={stone.size}
-          onReset={() => handleStoneReset(stone.id)}
-          isResetting={isResetting && resettingStoneId === stone.id}
         />
       ))}
 

@@ -10,13 +10,12 @@ interface GameStore {
   selectedStoneId: number | null
   hoveredStoneId: number | null
   forceInfo: ForceInfo
-  needsReset: boolean
+  resetGeneration: number
   setGameState: (state: GameState) => void
   setSelectedStoneId: (id: number | null) => void
   setHoveredStoneId: (id: number | null) => void
   setForceInfo: (info: Partial<ForceInfo>) => void
   triggerReset: () => void
-  completeReset: () => void
 }
 
 const initialStones = generateStoneData()
@@ -33,7 +32,7 @@ export const useGameStore = create<GameStore>((set) => ({
     direction: new THREE.Vector3(),
     isDragging: false,
   },
-  needsReset: false,
+  resetGeneration: 0,
 
   setGameState: (state) => set({ gameState: state }),
   setSelectedStoneId: (id) => set({ selectedStoneId: id }),
@@ -42,6 +41,16 @@ export const useGameStore = create<GameStore>((set) => ({
     set((state) => ({
       forceInfo: { ...state.forceInfo, ...info },
     })),
-  triggerReset: () => set({ needsReset: true }),
-  completeReset: () => set({ needsReset: false, gameState: 'balanced' }),
+  triggerReset: () =>
+    set((state) => ({
+      resetGeneration: state.resetGeneration + 1,
+      gameState: 'balanced',
+      selectedStoneId: null,
+      hoveredStoneId: null,
+      forceInfo: {
+        magnitude: 0,
+        direction: new THREE.Vector3(),
+        isDragging: false,
+      },
+    })),
 }))
